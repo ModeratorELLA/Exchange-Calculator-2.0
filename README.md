@@ -1,1 +1,0 @@
-# Exchange-Calculator-2.0
