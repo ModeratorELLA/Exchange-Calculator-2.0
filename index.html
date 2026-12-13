@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hero Exchange - Exchange Stone Calculator</title>
+
+<script>
+// Gespeichertes Farbschema sofort setzen, damit die Seite nicht kurz in der falschen Farbe aufblitzt
+try{
+var savedTheme=localStorage.getItem("calcTheme");
+if(savedTheme==="light"||savedTheme==="dark") document.documentElement.setAttribute("data-theme",savedTheme);
+}catch(e){}
+</script>
+
+<style>
+/* ----- Farben: dunkel ist der Standard ----- */
+:root {
+  color-scheme: dark;
+  --bg: #1e1e2f;
+  --card: #2f2f4a;
+  --field: #1e1e2f;
+  --text: #ffffff;
+  --muted: #a9a9c6;
+  --line: #44446a;
+  --line-soft: #3a3a5c;
+  --btn: #4a4a6a;
+  --btn-hover: #5d5d82;
+  --danger: #e74c3c;
+  --danger-hover: #c0392b;
+  --positive: #4caf50;
+  --focus: #8fa4ff;
+  --error: #ff7b7b;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --shadow: none;
+}
+
+/* ----- Farben: hell (automatisch bei heller Systemeinstellung, sofern nicht von Hand auf dunkel gestellt) ----- */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f2f3f8;
+    --card: #ffffff;
+    --field: #eceef6;
+    --text: #1d1d2e;
+    --muted: #5b5d7a;
+    --line: #dcdeeb;
+    --line-soft: #e6e8f2;
+    --btn: #5a5e86;
+    --btn-hover: #484c72;
+    --danger: #d63a2b;
+    --danger-hover: #b32c1f;
+    --positive: #2e7d32;
+    --focus: #3d5afe;
+    --error: #c62828;
+    --overlay: rgba(20, 20, 40, 0.45);
+    --shadow: 0 1px 4px rgba(30, 30, 60, 0.12);
+  }
+}
+
+/* ----- Farben: hell (von Hand gewählt) ----- */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f2f3f8;
+  --card: #ffffff;
+  --field: #eceef6;
+  --text: #1d1d2e;
+  --muted: #5b5d7a;
+  --line: #dcdeeb;
+  --line-soft: #e6e8f2;
+  --btn: #5a5e86;
+  --btn-hover: #484c72;
+  --danger: #d63a2b;
+  --danger-hover: #b32c1f;
+  --positive: #2e7d32;
+  --focus: #3d5afe;
+  --error: #c62828;
+  --overlay: rgba(20, 20, 40, 0.45);
+  --shadow: 0 1px 4px rgba(30, 30, 60, 0.12);
+}
+
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  padding: 20px;
+}
+
+.container {
+  max-width: 1000px;
+  margin: auto;
+}
+
+h1 {
+  text-align: center;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.card {
+  background: var(--card);
+  box-shadow: var(--shadow);
+  padding: 20px;
+  border-radius: 12px;
+}
+
+input, select {
+  width: 100%;
+  padding: 10px;
+  margin-top: 5px;
+  border-radius: 6px;
+  border: none;
+  box-sizing: border-box;
+  font-size: 14px;
+  background: var(--field);
+  color: var(--text);
+}
+
+select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type=number] {
+  appearance: textfield;
+}
+
+/* Dezenter Fokus-Rahmen für die Tastaturbedienung */
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Fehlerhinweis unter einem Eingabefeld */
+input.invalid,
+input.invalid:focus-visible {
+  outline: 2px solid var(--error);
+  outline-offset: 0;
+}
+
+.field-error {
+  color: var(--error);
+  font-size: 13px;
+  margin-top: 6px;
+}
+
+.field-error[hidden] {
+  display: none;
+}
+
+/* Leiste oben: Sprache und Farbschema */
+.top-bar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.top-bar select {
+  width: auto;
+  margin-top: 0;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.theme-btn {
+  padding: 6px 10px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.button-group {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 20px;
+}
+
+button {
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--btn);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+
+button:hover {
+  background: var(--btn-hover);
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+.reset-all-btn {
+  background: var(--danger);
+}
+
+.reset-all-btn:hover {
+  background: var(--danger-hover);
+}
+
+/* Ergebnis mit Aufschlüsselung */
+.result-box {
+  margin-top: 30px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.total {
+  text-align: center;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.total h3 {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+#result {
+  font-size: 40px;
+  font-weight: 700;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-soft);
+  align-items: baseline;
+}
+
+.row .name {
+  font-weight: 600;
+}
+
+.row .value {
+  font-weight: 700;
+  font-size: 18px;
+  text-align: right;
+}
+
+.row .value.plus {
+  color: var(--positive);
+}
+
+.row .detail {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.row.inactive .name,
+.row.inactive .value {
+  opacity: 0.45;
+}
+
+.row.inactive .detail {
+  opacity: 0.7;
+}
+
+.copy-btn {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+}
+
+/* Bestätigungsdialog (ersetzt confirm(), das in eingebetteten Ansichten blockiert sein kann) */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--overlay);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-overlay.open {
+  display: flex;
+}
+
+.modal {
+  background: var(--card);
+  padding: 24px;
+  border-radius: 12px;
+  max-width: 360px;
+  width: 100%;
+  text-align: center;
+}
+
+.modal-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+/* Mobile Ansicht */
+@media (max-width: 600px) {
+  body {
+    padding: 12px;
+  }
+
+  h1 {
+    font-size: 24px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .button-group {
+    grid-template-columns: 1fr;
+  }
+
+  input, select {
+    font-size: 16px; /* verhindert Auto-Zoom auf dem iPhone */
+  }
+
+  #result {
+    font-size: 32px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="top-bar">
+<span aria-hidden="true">🌐</span>
+<select id="language" aria-label="Language"></select>
+<button id="themeBtn" class="theme-btn" type="button" onclick="toggleTheme()"></button>
+</div>
+
+<h1 data-i18n="heading">Hero Exchange Calculator</h1>
+
+<div class="grid">
+
+<div class="card">
+<h3 data-i18n="heroN" data-n="1">Hero 1</h3>
+<label for="h1_stars" data-i18n="stars">Stars:</label>
+<select id="h1_stars"></select>
+<label for="h1_fragments" data-i18n="fragments">Extra Fragments:</label>
+<input type="number" id="h1_fragments" min="0" max="99999" step="1" inputmode="numeric" aria-describedby="h1_fragments_error">
+<div class="field-error" id="h1_fragments_error" role="alert" hidden></div>
+<label for="h1_awaken" data-i18n="awaken">Awaken:</label>
+<select id="h1_awaken"><option value="Yes" data-i18n="yes">Yes</option><option value="No" data-i18n="no">No</option></select>
+<label for="h1_page" data-i18n="page">Awakening Page:</label>
+<select id="h1_page"></select>
+<label for="h1_bubble" data-i18n="bubble">Awakening Bubble:</label>
+<select id="h1_bubble"></select>
+</div>
+
+<div class="card">
+<h3 data-i18n="heroN" data-n="2">Hero 2</h3>
+<label for="h2_stars" data-i18n="stars">Stars:</label>
+<select id="h2_stars"></select>
+<label for="h2_fragments" data-i18n="fragments">Extra Fragments:</label>
+<input type="number" id="h2_fragments" min="0" max="99999" step="1" inputmode="numeric" aria-describedby="h2_fragments_error">
+<div class="field-error" id="h2_fragments_error" role="alert" hidden></div>
+<label for="h2_awaken" data-i18n="awaken">Awaken:</label>
+<select id="h2_awaken"><option value="Yes" data-i18n="yes">Yes</option><option value="No" data-i18n="no">No</option></select>
+<label for="h2_page" data-i18n="page">Awakening Page:</label>
+<select id="h2_page"></select>
+<label for="h2_bubble" data-i18n="bubble">Awakening Bubble:</label>
+<select id="h2_bubble"></select>
+</div>
+
+</div>
+
+<div class="button-group">
+<button class="reset-btn" type="button" onclick="resetHero(1)" data-i18n="resetHero" data-n="1">Reset Hero 1</button>
+<button class="reset-btn" type="button" onclick="resetHero(2)" data-i18n="resetHero" data-n="2">Reset Hero 2</button>
+<button class="reset-all-btn" type="button" onclick="resetAll()" data-i18n="resetAll">Reset All</button>
+</div>
+
+<div class="result-box">
+<div class="total">
+<h3 data-i18n="needed">Needed Stones:</h3>
+<div id="result">-</div>
+</div>
+
+<div id="breakdown"></div>
+
+<button class="copy-btn" id="copyBtn" type="button" onclick="copyBreakdown()"><span aria-hidden="true">📋</span> <span id="copyLabel" data-i18n="copy" aria-live="polite">Copy breakdown</span></button>
+</div>
+
+</div>
+
+<div class="modal-overlay" id="modal">
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-text">
+<div id="modal-text"></div>
+<div class="modal-buttons">
+<button class="reset-btn" id="modalCancel" type="button" onclick="closeModal()" data-i18n="cancel">Cancel</button>
+<button class="reset-all-btn" id="modalConfirm" type="button" onclick="confirmModal()" data-i18n="reset">Reset</button>
+</div>
+</div>
+</div>
+
+<script>
+
+// ----------------------
+// TABLES
+// ----------------------
+const starValues={0:0,1:20,2:40,3:60,4:80,5:100,6:140,7:180,8:220,9:260,10:300,11:370,12:440,13:510,14:580,15:650,16:770,17:890,18:1010,19:1130,20:1250,21:1450,22:1650,23:1850,24:2050,25:2250};
+
+const awakenTable={0:[0],1:[0,20,40,60,80,100,120,140,160,180,200,220,240,260,280,300,360],2:[360,400,440,480,520,560,600,640,680,720,760,800,840,880,920,960,1080],3:[1080,1140,1200,1260,1320,1380,1440,1500,1560,1620,1680,1740,1800,1860,1920,1980,2160],4:[2160,2240,2320,2400,2480,2560,2640,2720,2800,2880,2960,3040,3120,3200,3280,3360,3600]};
+
+const stonesValue={0:[0],1:[0,0,0,0,4,4,4,4,7,7,7,7,10,10,10,10,20],2:[20,20,20,20,29,29,29,29,37,37,37,37,45,45,45,45,70],3:[70,70,70,70,87,87,87,87,104,104,104,104,120,120,120,120,170],4:[170,170,170,170,197,197,197,197,224,224,224,224,250,250,250,250,330]};
+
+// ----------------------
+// SETTINGS
+// ----------------------
+const HEROES=[1,2];
+const MAX_STARS=25;
+const MAX_PAGE=4;
+const MAX_BUBBLE=16;
+const MAX_FRAGMENTS=99999; // Obergrenze für Extra Fragments
+const EXCHANGE_BONUS=100; // Bonus, wenn ein Hero erweckt ist und der andere nicht
+const STORAGE_KEY="calcData";
+const THEME_KEY="calcTheme";
+
+// Kurzbuchstaben der Felder im Speicher (bleibt kompatibel zu alten Speicherständen)
+const SAVE_KEYS={stars:"s",fragments:"f",awaken:"a",page:"p",bubble:"b"};
+
+// ----------------------
+// LANGUAGES
+// ----------------------
+// Reihenfolge im Dropdown; jede Sprache steht in ihrem eigenen Namen und ihrer eigenen Schrift
+const LANGUAGES=[
+{code:"en",name:"English"},
+{code:"de",name:"Deutsch"},
+{code:"fr",name:"Français"},
+{code:"es",name:"Español"},
+{code:"it",name:"Italiano"},
+{code:"zh",name:"中文"},
+{code:"vi",name:"Tiếng Việt"},
+{code:"tr",name:"Türkçe"},
+{code:"pt",name:"Português"},
+{code:"ru",name:"Русский"}
+];
+const LANG_KEY="calcLang";
+
+// Platzhalter: {n} = Hero-Nummer, {max}, {a}, {o}, {p}, {b}, {hero}, {stars}, {fragments}
+// "sep" trennt Name und Wert (z. B. im kopierten Text)
+const TRANSLATIONS={
+en:{title:"Hero Exchange - Exchange Stone Calculator",heading:"Hero Exchange Calculator",heroN:"Hero {n}",stars:"Stars:",fragments:"Extra Fragments:",awaken:"Awaken:",yes:"Yes",no:"No",page:"Awakening Page:",bubble:"Awakening Bubble:",resetHero:"Reset Hero {n}",resetAll:"Reset All",needed:"Needed Stones:",cancel:"Cancel",reset:"Reset",confirmHero:"Reset Hero {n}?",confirmAll:"Reset both heroes?",
+language:"Language",sep:": ",powerDiff:"Hero difference",awakenStones:"Awakening stones",bonus:"Exchange bonus",difference:"difference",roundedUp:", rounded up",noAwakening:"No hero is awakened",bonusActive:"{a} is awakened (page {p}, bubble {b}), {o} is not",bonusInactive:"Only applies if exactly one hero is awakened (from page 1, bubble 1)",summaryAwakened:"{hero}: stars {stars}, fragments {fragments}, awakened (page {p}, bubble {b})",summaryNotAwakened:"{hero}: stars {stars}, fragments {fragments}, not awakened",copyTitle:"Hero Exchange – Calculation",copy:"Copy breakdown",copied:"Copied!",copyFailed:"Copy failed",fragmentsError:"Enter a whole number from 0 to {max}. Invalid entries count as 0.",themeToLight:"Switch to light mode",themeToDark:"Switch to dark mode"},
+de:{title:"Helden-Tausch - Tauschstein-Rechner",heading:"Helden-Tausch-Rechner",heroN:"Held {n}",stars:"Sterne:",fragments:"Zusätzliche Fragmente:",awaken:"Erwecken:",yes:"Ja",no:"Nein",page:"Erweckungsseite:",bubble:"Erweckungsblase:",resetHero:"Held {n} zurücksetzen",resetAll:"Alles zurücksetzen",needed:"Benötigte Steine:",cancel:"Abbrechen",reset:"Zurücksetzen",confirmHero:"Held {n} zurücksetzen?",confirmAll:"Beide Helden zurücksetzen?",
+language:"Sprache",sep:": ",powerDiff:"Helden-Unterschied",awakenStones:"Erweckungssteine",bonus:"Tauschbonus",difference:"Differenz",roundedUp:", aufgerundet",noAwakening:"Kein Held ist erweckt",bonusActive:"{a} ist erweckt (Seite {p}, Blase {b}), {o} nicht",bonusInactive:"Gilt nur, wenn genau ein Held erweckt ist (ab Seite 1, Blase 1)",summaryAwakened:"{hero}: Sterne {stars}, Fragmente {fragments}, erweckt (Seite {p}, Blase {b})",summaryNotAwakened:"{hero}: Sterne {stars}, Fragmente {fragments}, nicht erweckt",copyTitle:"Helden-Tausch – Berechnung",copy:"Aufschlüsselung kopieren",copied:"Kopiert!",copyFailed:"Kopieren fehlgeschlagen",fragmentsError:"Bitte eine ganze Zahl von 0 bis {max} eingeben. Ungültige Eingaben zählen als 0.",themeToLight:"Zum hellen Modus wechseln",themeToDark:"Zum dunklen Modus wechseln"},
+fr:{title:"Échange de héros - Calculateur de pierres d'échange",heading:"Calculateur d'échange de héros",heroN:"Héros {n}",stars:"Étoiles :",fragments:"Fragments supplémentaires :",awaken:"Éveil :",yes:"Oui",no:"Non",page:"Page d'éveil :",bubble:"Bulle d'éveil :",resetHero:"Réinitialiser le héros {n}",resetAll:"Tout réinitialiser",needed:"Pierres nécessaires :",cancel:"Annuler",reset:"Réinitialiser",confirmHero:"Réinitialiser le héros {n} ?",confirmAll:"Réinitialiser les deux héros ?",
+language:"Langue",sep:" : ",powerDiff:"Écart entre héros",awakenStones:"Pierres d'éveil",bonus:"Bonus d'échange",difference:"écart",roundedUp:", arrondi au supérieur",noAwakening:"Aucun héros n'est éveillé",bonusActive:"{a} est éveillé (page {p}, bulle {b}), {o} ne l'est pas",bonusInactive:"S'applique uniquement si un seul héros est éveillé (à partir de la page 1, bulle 1)",summaryAwakened:"{hero} : étoiles {stars}, fragments {fragments}, éveillé (page {p}, bulle {b})",summaryNotAwakened:"{hero} : étoiles {stars}, fragments {fragments}, non éveillé",copyTitle:"Échange de héros – Calcul",copy:"Copier le détail",copied:"Copié !",copyFailed:"Échec de la copie",fragmentsError:"Saisissez un nombre entier de 0 à {max}. Une saisie non valide compte pour 0.",themeToLight:"Passer au mode clair",themeToDark:"Passer au mode sombre"},
+es:{title:"Intercambio de héroes - Calculadora de piedras de intercambio",heading:"Calculadora de intercambio de héroes",heroN:"Héroe {n}",stars:"Estrellas:",fragments:"Fragmentos adicionales:",awaken:"Despertar:",yes:"Sí",no:"No",page:"Página de despertar:",bubble:"Burbuja de despertar:",resetHero:"Restablecer héroe {n}",resetAll:"Restablecer todo",needed:"Piedras necesarias:",cancel:"Cancelar",reset:"Restablecer",confirmHero:"¿Restablecer héroe {n}?",confirmAll:"¿Restablecer ambos héroes?",
+language:"Idioma",sep:": ",powerDiff:"Diferencia entre héroes",awakenStones:"Piedras de despertar",bonus:"Bonificación de intercambio",difference:"diferencia",roundedUp:", redondeado hacia arriba",noAwakening:"Ningún héroe ha despertado",bonusActive:"{a} ha despertado (página {p}, burbuja {b}), {o} no",bonusInactive:"Solo se aplica si exactamente un héroe ha despertado (desde la página 1, burbuja 1)",summaryAwakened:"{hero}: estrellas {stars}, fragmentos {fragments}, despertado (página {p}, burbuja {b})",summaryNotAwakened:"{hero}: estrellas {stars}, fragmentos {fragments}, sin despertar",copyTitle:"Intercambio de héroes – Cálculo",copy:"Copiar desglose",copied:"¡Copiado!",copyFailed:"Error al copiar",fragmentsError:"Introduce un número entero de 0 a {max}. Las entradas no válidas cuentan como 0.",themeToLight:"Cambiar al modo claro",themeToDark:"Cambiar al modo oscuro"},
+it:{title:"Scambio eroi - Calcolatore pietre di scambio",heading:"Calcolatore di scambio eroi",heroN:"Eroe {n}",stars:"Stelle:",fragments:"Frammenti extra:",awaken:"Risveglio:",yes:"Sì",no:"No",page:"Pagina di risveglio:",bubble:"Bolla di risveglio:",resetHero:"Reimposta eroe {n}",resetAll:"Reimposta tutto",needed:"Pietre necessarie:",cancel:"Annulla",reset:"Reimposta",confirmHero:"Reimpostare l'eroe {n}?",confirmAll:"Reimpostare entrambi gli eroi?",
+language:"Lingua",sep:": ",powerDiff:"Differenza tra eroi",awakenStones:"Pietre di risveglio",bonus:"Bonus di scambio",difference:"differenza",roundedUp:", arrotondato per eccesso",noAwakening:"Nessun eroe si è risvegliato",bonusActive:"{a} si è risvegliato (pagina {p}, bolla {b}), {o} no",bonusInactive:"Si applica solo se un solo eroe è risvegliato (da pagina 1, bolla 1)",summaryAwakened:"{hero}: stelle {stars}, frammenti {fragments}, risvegliato (pagina {p}, bolla {b})",summaryNotAwakened:"{hero}: stelle {stars}, frammenti {fragments}, non risvegliato",copyTitle:"Scambio eroi – Calcolo",copy:"Copia dettaglio",copied:"Copiato!",copyFailed:"Copia non riuscita",fragmentsError:"Inserisci un numero intero da 0 a {max}. I valori non validi contano come 0.",themeToLight:"Passa alla modalità chiara",themeToDark:"Passa alla modalità scura"},
+zh:{title:"英雄交换 - 交换石计算器",heading:"英雄交换计算器",heroN:"英雄 {n}",stars:"星级：",fragments:"额外碎片：",awaken:"觉醒：",yes:"是",no:"否",page:"觉醒页：",bubble:"觉醒气泡：",resetHero:"重置英雄 {n}",resetAll:"全部重置",needed:"所需石头：",cancel:"取消",reset:"重置",confirmHero:"重置英雄 {n}？",confirmAll:"重置两位英雄？",
+language:"语言",sep:"：",powerDiff:"英雄差值",awakenStones:"觉醒石",bonus:"交换奖励",difference:"差值",roundedUp:"，向上取整",noAwakening:"没有已觉醒的英雄",bonusActive:"{a} 已觉醒（觉醒页 {p}，觉醒气泡 {b}），{o} 未觉醒",bonusInactive:"仅当恰好一位英雄已觉醒时适用（觉醒页 1、觉醒气泡 1 起）",summaryAwakened:"{hero}：星级 {stars}，碎片 {fragments}，已觉醒（觉醒页 {p}，觉醒气泡 {b}）",summaryNotAwakened:"{hero}：星级 {stars}，碎片 {fragments}，未觉醒",copyTitle:"英雄交换 – 计算",copy:"复制明细",copied:"已复制！",copyFailed:"复制失败",fragmentsError:"请输入 0 到 {max} 之间的整数。无效输入按 0 计算。",themeToLight:"切换到浅色模式",themeToDark:"切换到深色模式"},
+vi:{title:"Đổi anh hùng - Máy tính đá đổi",heading:"Máy tính đổi anh hùng",heroN:"Anh hùng {n}",stars:"Sao:",fragments:"Mảnh bổ sung:",awaken:"Thức tỉnh:",yes:"Có",no:"Không",page:"Trang thức tỉnh:",bubble:"Bong bóng thức tỉnh:",resetHero:"Đặt lại anh hùng {n}",resetAll:"Đặt lại tất cả",needed:"Đá cần thiết:",cancel:"Hủy",reset:"Đặt lại",confirmHero:"Đặt lại anh hùng {n}?",confirmAll:"Đặt lại cả hai anh hùng?",
+language:"Ngôn ngữ",sep:": ",powerDiff:"Chênh lệch anh hùng",awakenStones:"Đá thức tỉnh",bonus:"Thưởng đổi",difference:"chênh lệch",roundedUp:", làm tròn lên",noAwakening:"Chưa có anh hùng nào thức tỉnh",bonusActive:"{a} đã thức tỉnh (trang {p}, bong bóng {b}), {o} thì chưa",bonusInactive:"Chỉ áp dụng khi đúng một anh hùng đã thức tỉnh (từ trang 1, bong bóng 1)",summaryAwakened:"{hero}: sao {stars}, mảnh {fragments}, đã thức tỉnh (trang {p}, bong bóng {b})",summaryNotAwakened:"{hero}: sao {stars}, mảnh {fragments}, chưa thức tỉnh",copyTitle:"Đổi anh hùng – Tính toán",copy:"Sao chép chi tiết",copied:"Đã sao chép!",copyFailed:"Sao chép thất bại",fragmentsError:"Nhập số nguyên từ 0 đến {max}. Giá trị không hợp lệ được tính là 0.",themeToLight:"Chuyển sang chế độ sáng",themeToDark:"Chuyển sang chế độ tối"},
+tr:{title:"Kahraman Takası - Takas Taşı Hesaplayıcı",heading:"Kahraman Takas Hesaplayıcı",heroN:"Kahraman {n}",stars:"Yıldız:",fragments:"Ekstra Parçalar:",awaken:"Uyanış:",yes:"Evet",no:"Hayır",page:"Uyanış Sayfası:",bubble:"Uyanış Balonu:",resetHero:"Kahraman {n} Sıfırla",resetAll:"Tümünü Sıfırla",needed:"Gerekli Taşlar:",cancel:"İptal",reset:"Sıfırla",confirmHero:"Kahraman {n} sıfırlansın mı?",confirmAll:"Her iki kahraman sıfırlansın mı?",
+language:"Dil",sep:": ",powerDiff:"Kahraman farkı",awakenStones:"Uyanış taşları",bonus:"Takas bonusu",difference:"fark",roundedUp:", yukarı yuvarlandı",noAwakening:"Hiçbir kahraman uyandırılmadı",bonusActive:"{a} uyandırıldı (sayfa {p}, balon {b}), {o} uyandırılmadı",bonusInactive:"Yalnızca tam olarak bir kahraman uyandırıldığında geçerlidir (sayfa 1, balon 1'den itibaren)",summaryAwakened:"{hero}: yıldız {stars}, parça {fragments}, uyandırıldı (sayfa {p}, balon {b})",summaryNotAwakened:"{hero}: yıldız {stars}, parça {fragments}, uyandırılmadı",copyTitle:"Kahraman Takası – Hesaplama",copy:"Dökümü kopyala",copied:"Kopyalandı!",copyFailed:"Kopyalama başarısız",fragmentsError:"0 ile {max} arasında bir tam sayı girin. Geçersiz girişler 0 sayılır.",themeToLight:"Açık moda geç",themeToDark:"Koyu moda geç"},
+pt:{title:"Troca de heróis - Calculadora de pedras de troca",heading:"Calculadora de troca de heróis",heroN:"Herói {n}",stars:"Estrelas:",fragments:"Fragmentos extras:",awaken:"Despertar:",yes:"Sim",no:"Não",page:"Página de despertar:",bubble:"Bolha de despertar:",resetHero:"Redefinir herói {n}",resetAll:"Redefinir tudo",needed:"Pedras necessárias:",cancel:"Cancelar",reset:"Redefinir",confirmHero:"Redefinir herói {n}?",confirmAll:"Redefinir ambos os heróis?",
+language:"Idioma",sep:": ",powerDiff:"Diferença entre heróis",awakenStones:"Pedras de despertar",bonus:"Bônus de troca",difference:"diferença",roundedUp:", arredondado para cima",noAwakening:"Nenhum herói despertou",bonusActive:"{a} despertou (página {p}, bolha {b}), {o} não",bonusInactive:"Só se aplica se exatamente um herói despertou (a partir da página 1, bolha 1)",summaryAwakened:"{hero}: estrelas {stars}, fragmentos {fragments}, despertado (página {p}, bolha {b})",summaryNotAwakened:"{hero}: estrelas {stars}, fragmentos {fragments}, não despertado",copyTitle:"Troca de heróis – Cálculo",copy:"Copiar detalhamento",copied:"Copiado!",copyFailed:"Falha ao copiar",fragmentsError:"Digite um número inteiro de 0 a {max}. Entradas inválidas contam como 0.",themeToLight:"Mudar para o modo claro",themeToDark:"Mudar para o modo escuro"},
+ru:{title:"Обмен героев - Калькулятор камней обмена",heading:"Калькулятор обмена героев",heroN:"Герой {n}",stars:"Звёзды:",fragments:"Дополнительные осколки:",awaken:"Пробуждение:",yes:"Да",no:"Нет",page:"Страница пробуждения:",bubble:"Пузырь пробуждения:",resetHero:"Сбросить героя {n}",resetAll:"Сбросить всё",needed:"Нужные камни:",cancel:"Отмена",reset:"Сбросить",confirmHero:"Сбросить героя {n}?",confirmAll:"Сбросить обоих героев?",
+language:"Язык",sep:": ",powerDiff:"Разница героев",awakenStones:"Камни пробуждения",bonus:"Бонус обмена",difference:"разница",roundedUp:", с округлением вверх",noAwakening:"Ни один герой не пробуждён",bonusActive:"{a} пробуждён (страница {p}, пузырь {b}), {o} — нет",bonusInactive:"Действует, только если пробуждён ровно один герой (со страницы 1, пузыря 1)",summaryAwakened:"{hero}: звёзды {stars}, осколки {fragments}, пробуждён (страница {p}, пузырь {b})",summaryNotAwakened:"{hero}: звёзды {stars}, осколки {fragments}, не пробуждён",copyTitle:"Обмен героев – Расчёт",copy:"Скопировать расчёт",copied:"Скопировано!",copyFailed:"Не удалось скопировать",fragmentsError:"Введите целое число от 0 до {max}. Недопустимые значения считаются как 0.",themeToLight:"Переключить на светлую тему",themeToDark:"Переключить на тёмную тему"}
+};
+
+let currentLang="en";
+
+// Übersetzt einen Schlüssel; fehlt er, wird Englisch verwendet.
+// vars: Zahl/Text für {n} oder ein Objekt mit mehreren Platzhaltern.
+function t(key,vars){
+let dict=TRANSLATIONS[currentLang]||TRANSLATIONS.en;
+let text=dict[key]!==undefined?dict[key]:(TRANSLATIONS.en[key]||key);
+if(vars!==null && typeof vars==="object"){
+return text.replace(/\{(\w+)\}/g,function(match,name){
+return vars[name]!==undefined?String(vars[name]):match;
+});
+}
+return text.replace(/\{n\}/g,vars===undefined?"":String(vars));
+}
+
+// Zahl im Format der gewählten Sprache (z. B. 1.860 / 1,860 / 1 860)
+function fmt(num){
+try{
+return Number(num).toLocaleString(currentLang);
+}catch(e){
+return String(num);
+}
+}
+
+function applyLanguage(){
+document.documentElement.lang=currentLang;
+document.title=t("title");
+document.querySelectorAll("[data-i18n]").forEach(function(el){
+el.textContent=t(el.dataset.i18n,el.dataset.n);
+});
+let select=document.getElementById("language");
+select.value=currentLang;
+select.setAttribute("aria-label",t("language"));
+updateThemeButton();
+}
+
+function setLanguage(code){
+if(!TRANSLATIONS[code]) code="en";
+currentLang=code;
+applyLanguage();
+try{
+localStorage.setItem(LANG_KEY,code);
+}catch(e){
+// Speichern nicht möglich: die Sprache gilt nur für diese Sitzung
+}
+// Aufschlüsselung und Fehlerhinweise in der neuen Sprache neu aufbauen
+calculate();
+}
+
+function initLanguage(){
+let select=document.getElementById("language");
+LANGUAGES.forEach(function(lang){
+let o=document.createElement("option");
+o.value=lang.code;
+o.text=lang.name;
+select.appendChild(o);
+});
+select.addEventListener("change",function(){setLanguage(select.value);});
+
+// Gespeicherte Sprache, sonst Browsersprache, sonst Englisch
+let code="";
+try{
+code=localStorage.getItem(LANG_KEY)||"";
+}catch(e){}
+if(!TRANSLATIONS[code]){
+code=((navigator.language||"en").slice(0,2)).toLowerCase();
+}
+if(!TRANSLATIONS[code]) code="en";
+
+currentLang=code;
+applyLanguage();
+}
+
+// ----------------------
+// THEME (hell / dunkel)
+// ----------------------
+function systemPrefersLight(){
+try{
+return window.matchMedia("(prefers-color-scheme: light)").matches;
+}catch(e){
+return false;
+}
+}
+
+// Von Hand gewähltes Schema, sonst die Systemeinstellung
+function currentTheme(){
+let chosen=document.documentElement.getAttribute("data-theme");
+if(chosen==="light"||chosen==="dark") return chosen;
+return systemPrefersLight()?"light":"dark";
+}
+
+function updateThemeButton(){
+let btn=document.getElementById("themeBtn");
+let dark=currentTheme()==="dark";
+let label=t(dark?"themeToLight":"themeToDark");
+btn.textContent=dark?"☀️":"🌙";
+btn.setAttribute("aria-label",label);
+btn.title=label;
+}
+
+function toggleTheme(){
+let next=currentTheme()==="dark"?"light":"dark";
+document.documentElement.setAttribute("data-theme",next);
+try{
+localStorage.setItem(THEME_KEY,next);
+}catch(e){}
+updateThemeButton();
+}
+
+function initTheme(){
+// Ohne eigene Wahl folgt die Seite der Systemeinstellung, auch wenn sie sich ändert
+try{
+let query=window.matchMedia("(prefers-color-scheme: light)");
+if(query.addEventListener) query.addEventListener("change",updateThemeButton);
+}catch(e){}
+updateThemeButton();
+}
+
+// ----------------------
+// HELPERS
+// ----------------------
+function getField(n,field){
+return document.getElementById("h"+n+"_"+field);
+}
+
+// Sicherer Tabellenzugriff: ungültige Page/Bubble ergeben 0 statt NaN
+function lookup(table,page,bubble){
+let row=table[page];
+return (row && row[bubble]!==undefined) ? row[bubble] : 0;
+}
+
+function heroName(n){
+return t("heroN",n);
+}
+
+// ----------------------
+// DROPDOWNS
+// ----------------------
+function fill(select,max){
+for(let i=0;i<=max;i++){
+let o=document.createElement("option");
+o.value=i;
+o.text=i;
+select.appendChild(o);
+}
+}
+
+HEROES.forEach(function(n){
+fill(getField(n,"stars"),MAX_STARS);
+fill(getField(n,"page"),MAX_PAGE);
+fill(getField(n,"bubble"),MAX_BUBBLE);
+});
+
+// ----------------------
+// HERO DATA
+// ----------------------
+// Liest die Extra Fragments; ungültige Eingaben (negativ, Dezimalzahl, Text, zu groß) zählen als 0
+function readFragments(n){
+let input=getField(n,"fragments");
+let raw=input.value.trim();
+let valid=true;
+let value=0;
+
+if(input.validity && input.validity.badInput){
+valid=false;
+}else if(raw!==""){
+let num=Number(raw);
+if(Number.isInteger(num) && num>=0 && num<=MAX_FRAGMENTS){
+value=num===0?0:num;
+}else{
+valid=false;
+}
+}
+return {value:value,valid:valid};
+}
+
+// Zeigt oder versteckt den Fehlerhinweis unter dem Fragmente-Feld
+function showFragmentsError(n,valid){
+let input=getField(n,"fragments");
+let message=document.getElementById("h"+n+"_fragments_error");
+
+input.classList.toggle("invalid",!valid);
+input.setAttribute("aria-invalid",valid?"false":"true");
+if(valid){
+message.hidden=true;
+message.textContent="";
+}else{
+message.hidden=false;
+message.textContent=t("fragmentsError",{max:fmt(MAX_FRAGMENTS)});
+}
+}
+
+// Liest alle Eingaben eines Heros und gibt sie als Objekt zurück
+function readHero(n){
+let awakened=getField(n,"awaken").value==="Yes";
+
+// Ohne Awaken zählen Page und Bubble immer als 0
+let page=awakened?(parseInt(getField(n,"page").value)||0):0;
+let bubble=awakened?(parseInt(getField(n,"bubble").value)||0):0;
+
+return {
+stars:parseInt(getField(n,"stars").value)||0,
+fragments:readFragments(n).value,
+awakened:awakened,
+page:page,
+bubble:bubble
+};
+}
+
+// Gesamtwert eines Heros (Stars + Fragmente + Awakening)
+function heroPower(hero){
+let awakenPower=hero.awakened?lookup(awakenTable,hero.page,hero.bubble):0;
+return (starValues[hero.stars]||0)+hero.fragments+awakenPower;
+}
+
+// Steine, die im Awakening des Heros stecken
+function heroStones(hero){
+return lookup(stonesValue,hero.page,hero.bubble);
+}
+
+// Bonus gilt, wenn "hero" erweckt ist (Page > 0 und Bubble > 0) und "other" nicht
+function hasExchangeBonus(hero,other){
+return hero.awakened && !other.awakened && hero.page>0 && hero.bubble>0;
+}
+
+// ----------------------
+// DROPDOWN-LOGIK (Awaken / Page / Bubble)
+// ----------------------
+// Höchste wählbare Page je nach Stars
+function maxPageForStars(stars){
+stars=parseInt(stars)||0;
+if(stars>=24) return 4;
+if(stars>=22) return 3;
+if(stars>=20) return 2;
+if(stars>=18) return 1;
+return 0;
+}
+
+function updateHero(n){
+let stars=getField(n,"stars");
+let awaken=getField(n,"awaken");
+let page=getField(n,"page");
+let bubble=getField(n,"bubble");
+
+// Ohne Awaken oder bei Stars <= 17 ist nur Page 0 erlaubt
+let maxPage=(awaken.value==="Yes")?maxPageForStars(stars.value):0;
+
+// Nicht erlaubte Pages sperren
+for(let i=0;i<page.options.length;i++){
+page.options[i].disabled=parseInt(page.options[i].value)>maxPage;
+}
+if(parseInt(page.value)>maxPage) page.value=maxPage;
+page.disabled=(maxPage===0);
+
+// Page 0: Bubble nur 0, ab Page 1 alle Bubbles frei
+if(parseInt(page.value)===0){
+bubble.value=0;
+bubble.disabled=true;
+}else{
+bubble.disabled=false;
+}
+}
+
+// ----------------------
+// CALCULATE
+// ----------------------
+let lastResult=null;
+
+// Berechnet alle Teilwerte und das Gesamtergebnis
+function computeResult(hero1,hero2){
+let power=[heroPower(hero1),heroPower(hero2)];
+let stones=[heroStones(hero1),heroStones(hero2)];
+
+let powerDiff=Math.abs(power[0]-power[1]);
+let powerSteps=Math.ceil(powerDiff/10);
+let stoneDifference=Math.abs(stones[0]-stones[1]);
+
+let bonusHero=0; // 0 = kein Bonus, sonst Nummer des erweckten Heros
+if(hasExchangeBonus(hero1,hero2)) bonusHero=1;
+else if(hasExchangeBonus(hero2,hero1)) bonusHero=2;
+let bonus=bonusHero?EXCHANGE_BONUS:0;
+
+return {
+heroes:[hero1,hero2],
+power:power,
+stones:stones,
+powerDiff:powerDiff,
+rounded:powerDiff%10!==0,
+powerSteps:powerSteps,
+stoneDifference:stoneDifference,
+anyAwakened:hero1.awakened||hero2.awakened,
+bonusHero:bonusHero,
+bonus:bonus,
+total:powerSteps+stoneDifference+bonus
+};
+}
+
+function calculate(){
+
+HEROES.forEach(function(n){
+showFragmentsError(n,readFragments(n).valid);
+});
+
+let result=computeResult(readHero(1),readHero(2));
+lastResult=result;
+
+document.getElementById("result").innerText=fmt(result.total);
+renderBreakdown(result);
+
+save();
+}
+
+// Live-Berechnung: bei jeder Änderung neu rechnen und speichern
+HEROES.forEach(function(n){
+["stars","awaken","page","bubble"].forEach(function(field){
+getField(n,field).addEventListener("change",function(){updateHero(n);calculate();});
+});
+getField(n,"fragments").addEventListener("input",calculate);
+});
+
+// ----------------------
+// BREAKDOWN (Aufschlüsselung)
+// ----------------------
+// Liefert die drei Zeilen der Aufschlüsselung in der gewählten Sprache
+function getBreakdownRows(r){
+let sep=t("sep");
+let name1=heroName(1);
+let name2=heroName(2);
+
+let powerDetail=name1+sep+fmt(r.power[0])+" · "+name2+sep+fmt(r.power[1])+" → "+t("difference")+" "+fmt(r.powerDiff)+" ÷ 10"+(r.rounded?t("roundedUp"):"");
+
+let stonesDetail=r.anyAwakened
+?name1+sep+fmt(r.stones[0])+" · "+name2+sep+fmt(r.stones[1])+" → "+t("difference")+" "+fmt(r.stoneDifference)
+:t("noAwakening");
+
+let bonusDetail=t("bonusInactive");
+if(r.bonusHero){
+let awakenedHero=r.heroes[r.bonusHero-1];
+bonusDetail=t("bonusActive",{
+a:heroName(r.bonusHero),
+o:heroName(3-r.bonusHero),
+p:awakenedHero.page,
+b:awakenedHero.bubble
+});
+}
+
+return [
+{name:t("powerDiff"),value:fmt(r.powerSteps),detail:powerDetail,inactive:r.powerSteps===0,positive:false},
+{name:t("awakenStones"),value:fmt(r.stoneDifference),detail:stonesDetail,inactive:r.stoneDifference===0,positive:false},
+{name:t("bonus"),value:r.bonus>0?"+"+fmt(r.bonus):"0",detail:bonusDetail,inactive:r.bonus===0,positive:r.bonus>0}
+];
+}
+
+function renderBreakdown(r){
+let box=document.getElementById("breakdown");
+box.textContent="";
+
+getBreakdownRows(r).forEach(function(row){
+let el=document.createElement("div");
+el.className="row"+(row.inactive?" inactive":"");
+
+let name=document.createElement("div");
+name.className="name";
+name.textContent=row.name;
+
+let value=document.createElement("div");
+value.className="value"+(row.positive?" plus":"");
+value.textContent=row.value;
+
+let detail=document.createElement("div");
+detail.className="detail";
+detail.textContent=row.detail;
+
+el.appendChild(name);
+el.appendChild(value);
+el.appendChild(detail);
+box.appendChild(el);
+});
+}
+
+// ----------------------
+// COPY (Aufschlüsselung als Text kopieren)
+// ----------------------
+// Eine Eingabezeile pro Hero
+function heroSummary(hero,n){
+return t(hero.awakened?"summaryAwakened":"summaryNotAwakened",{
+hero:heroName(n),
+stars:hero.stars,
+fragments:fmt(hero.fragments),
+p:hero.page,
+b:hero.bubble
+});
+}
+
+// "Needed Stones:" ohne den Doppelpunkt am Ende (der Trenner kommt aus "sep")
+function neededLabel(){
+return t("needed").replace(/\s*[:：]\s*$/,"");
+}
+
+// Geordneter Text in der gewählten Sprache
+function buildCopyText(){
+let r=lastResult;
+if(!r) return "";
+
+let sep=t("sep");
+let lines=[t("copyTitle"),""];
+
+lines.push(heroSummary(r.heroes[0],1));
+lines.push(heroSummary(r.heroes[1],2));
+lines.push("");
+
+getBreakdownRows(r).forEach(function(row){
+lines.push(row.name+sep+row.value);
+lines.push("  "+row.detail);
+});
+
+lines.push("");
+lines.push(neededLabel()+sep+fmt(r.total));
+
+return lines.join("\n");
+}
+
+// Ersatzweg, falls die Zwischenablage-Schnittstelle gesperrt ist (z. B. in eingebetteten Ansichten)
+function fallbackCopy(text){
+let area=document.createElement("textarea");
+area.value=text;
+area.setAttribute("readonly","");
+area.style.position="fixed";
+area.style.top="0";
+area.style.left="0";
+area.style.opacity="0";
+document.body.appendChild(area);
+area.select();
+
+let ok=false;
+try{
+ok=document.execCommand("copy");
+}catch(e){}
+
+document.body.removeChild(area);
+return ok;
+}
+
+let copyTimer=null;
+
+function showCopyFeedback(ok){
+let label=document.getElementById("copyLabel");
+label.textContent=t(ok?"copied":"copyFailed");
+
+clearTimeout(copyTimer);
+copyTimer=setTimeout(function(){
+label.textContent=t("copy");
+},1800);
+}
+
+function copyBreakdown(){
+let text=buildCopyText();
+
+try{
+if(navigator.clipboard && navigator.clipboard.writeText){
+navigator.clipboard.writeText(text).then(
+function(){showCopyFeedback(true);},
+function(){showCopyFeedback(fallbackCopy(text));}
+);
+return;
+}
+}catch(e){}
+
+showCopyFeedback(fallbackCopy(text));
+}
+
+// ----------------------
+// SAVE / LOAD
+// ----------------------
+function save(){
+let data={};
+HEROES.forEach(function(n){
+Object.keys(SAVE_KEYS).forEach(function(field){
+data["h"+n+SAVE_KEYS[field]]=getField(n,field).value;
+});
+});
+
+try{
+localStorage.setItem(STORAGE_KEY,JSON.stringify(data));
+}catch(e){
+// Speichern nicht möglich (z. B. gesperrter Speicher): Rechner funktioniert trotzdem
+}
+}
+
+// Setzt einen Wert nur, wenn er im Dropdown existiert, sonst den Standardwert
+function setSelectValue(select,value,fallback){
+let exists=Array.prototype.some.call(select.options,function(o){return o.value===String(value);});
+select.value=exists?value:fallback;
+}
+
+function load(){
+let data={};
+try{
+let parsed=JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");
+// Nur ein normales Objekt ist ein gültiger Speicherstand
+if(parsed && typeof parsed==="object" && !Array.isArray(parsed)) data=parsed;
+}catch(e){
+// Beschädigte oder nicht lesbare Daten: mit Standardwerten starten
+data={};
+}
+
+HEROES.forEach(function(n){
+let key=function(field){return data["h"+n+SAVE_KEYS[field]];};
+
+setSelectValue(getField(n,"stars"),key("stars"),0);
+setSelectValue(getField(n,"awaken"),key("awaken"),"No");
+setSelectValue(getField(n,"page"),key("page"),0);
+setSelectValue(getField(n,"bubble"),key("bubble"),0);
+
+// Fragmente: nur ganze Zahlen von 0 bis zur Obergrenze übernehmen
+let fragments=parseInt(key("fragments"));
+getField(n,"fragments").value=(fragments>=0 && fragments<=MAX_FRAGMENTS)?fragments:"";
+
+updateHero(n);
+});
+}
+
+// ----------------------
+// RESET
+// ----------------------
+function doReset(n){
+getField(n,"stars").value=0;
+getField(n,"fragments").value="";
+getField(n,"awaken").value="No";
+getField(n,"page").value=0;
+getField(n,"bubble").value=0;
+updateHero(n);
+}
+
+// ----------------------
+// BESTÄTIGUNGSDIALOG
+// ----------------------
+// Eigener Dialog statt confirm(); bedienbar mit Tastatur (Enter = bestätigen, Esc = abbrechen)
+let pendingReset=null;
+let focusBeforeModal=null;
+
+function isModalOpen(){
+return document.getElementById("modal").classList.contains("open");
+}
+
+function askConfirm(text,onYes){
+pendingReset=onYes;
+focusBeforeModal=document.activeElement;
+document.getElementById("modal-text").innerText=text;
+document.getElementById("modal").classList.add("open");
+document.getElementById("modalConfirm").focus();
+}
+
+function closeModal(){
+document.getElementById("modal").classList.remove("open");
+pendingReset=null;
+if(focusBeforeModal && focusBeforeModal.focus) focusBeforeModal.focus();
+focusBeforeModal=null;
+}
+
+function confirmModal(){
+let fn=pendingReset;
+closeModal();
+if(fn) fn();
+}
+
+document.addEventListener("keydown",function(e){
+if(!isModalOpen()) return;
+
+let cancel=document.getElementById("modalCancel");
+let confirmBtn=document.getElementById("modalConfirm");
+
+if(e.key==="Escape"){
+e.preventDefault();
+closeModal();
+}else if(e.key==="Enter"){
+// Steht der Fokus auf einem Button, löst Enter diesen selbst aus
+if(!(document.activeElement && document.activeElement.tagName==="BUTTON")){
+e.preventDefault();
+confirmModal();
+}
+}else if(e.key==="Tab"){
+// Fokus bleibt im Dialog
+if(document.activeElement===confirmBtn && !e.shiftKey){
+e.preventDefault();
+cancel.focus();
+}else if(document.activeElement===cancel && e.shiftKey){
+e.preventDefault();
+confirmBtn.focus();
+}else if(document.activeElement!==cancel && document.activeElement!==confirmBtn){
+e.preventDefault();
+confirmBtn.focus();
+}
+}
+});
+
+function resetHero(n){
+askConfirm(t("confirmHero",n),function(){doReset(n);calculate();});
+}
+
+function resetAll(){
+askConfirm(t("confirmAll"),function(){
+HEROES.forEach(doReset);
+calculate();
+});
+}
+
+// ----------------------
+// START
+// ----------------------
+// Sprache und Farbschema setzen, gespeicherte Daten laden, erstes Ergebnis anzeigen
+initLanguage();
+initTheme();
+load();
+calculate();
+
+</script>
+
+</body>
+</html>
