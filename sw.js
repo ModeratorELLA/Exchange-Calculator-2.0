@@ -2,17 +2,17 @@
 //
 // WICHTIG: Nach jeder Änderung an index.html (oder anderen Dateien) die Versionsnummer
 // unten erhöhen (v1 -> v2 -> v3 ...). Nur dann erkennen Geräte die neue Version sofort.
-const CACHE = "exchange-calc-v1";
+const CACHE = "exchange-calc-v2";
 
 // Alle Dateien der App (relative Pfade, damit sie auch in einem Unterordner wie GitHub Pages funktionieren)
 const ASSETS = [
   "./",
   "index.html",
   "manifest.webmanifest",
-  "icons/icon-192.png",
-  "icons/icon-512.png",
-  "icons/icon-maskable-512.png",
-  "icons/apple-touch-icon.png"
+  "icon-192.png",
+  "icon-512.png",
+  "icon-maskable-512.png",
+  "apple-touch-icon.png"
 ];
 
 // Startseite, die für jede Navigation innerhalb der App ausgeliefert wird
