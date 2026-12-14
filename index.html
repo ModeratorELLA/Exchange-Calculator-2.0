@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hero Exchange - Exchange Stone Calculator</title>
 
+<!-- App-Installation (PWA): Manifest, Icons und Einstellungen für iPhone/iPad -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" id="themeColor" content="#1e1e2f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Exchange Calc">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+
 <script>
 // Gespeichertes Farbschema sofort setzen, damit die Seite nicht kurz in der falschen Farbe aufblitzt
 try{
@@ -591,6 +601,10 @@ let label=t(dark?"themeToLight":"themeToDark");
 btn.textContent=dark?"☀️":"🌙";
 btn.setAttribute("aria-label",label);
 btn.title=label;
+
+// Farbe der Statusleiste bzw. Titelleiste der installierten App anpassen
+let themeColor=document.getElementById("themeColor");
+if(themeColor) themeColor.setAttribute("content",dark?"#1e1e2f":"#f2f3f8");
 }
 
 function toggleTheme(){
@@ -1108,6 +1122,15 @@ initLanguage();
 initTheme();
 load();
 calculate();
+
+// Offline-Betrieb: Service Worker anmelden (nur über http/https, nicht beim Öffnen der Datei direkt)
+if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+window.addEventListener("load",function(){
+navigator.serviceWorker.register("sw.js").catch(function(){
+// Ohne Service Worker läuft der Rechner weiter, nur eben nicht offline
+});
+});
+}
 
 </script>
 
